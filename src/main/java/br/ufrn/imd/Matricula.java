@@ -1,8 +1,14 @@
 package br.ufrn.imd;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class Matricula {
+	private static final int    MIN_FREQ                = 75;
+	private static final double LIM_MEDIA_APROVACAO     = 6.0;
+	private static final double LIM_MEDIA_REPROVACAO    = 3.0;
+	private static final double LIM_NOTA_INDIVIDUAL_MIN = 4.0;
+
 	private final Discente discente;
 	
 	private final Turma turma;
@@ -63,8 +69,53 @@ public class Matricula {
 	}
 
 	public void consolidarParcialmente() {
-		// TODO Implementar aqui a lógica de consolidação parcial
-		this.setStatus(StatusAprovacao.APR);
+		if (nota1 == null || nota2 == null || nota3 == null || frequencia == null) {
+			throw new IllegalStateException("Notas (1..3) e frequência devem estar cadastradas.");
+		}
+
+		final BigDecimal BD_ZERO               = BigDecimal.ZERO;
+		final BigDecimal BD_DEZ                = BigDecimal.TEN;
+		final BigDecimal BD_MEDIA_REPROVACAO   = BigDecimal.valueOf(LIM_MEDIA_REPROVACAO);   // 3.0
+		final BigDecimal BD_NOTA_MINIMA        = BigDecimal.valueOf(LIM_NOTA_INDIVIDUAL_MIN); // 4.0
+		final BigDecimal BD_MEDIA_APROVACAO    = BigDecimal.valueOf(LIM_MEDIA_APROVACAO);     // 6.0
+
+		if (nota1.compareTo(BD_ZERO) < 0 || nota1.compareTo(BD_DEZ) > 0
+				|| nota2.compareTo(BD_ZERO) < 0 || nota2.compareTo(BD_DEZ) > 0
+				|| nota3.compareTo(BD_ZERO) < 0 || nota3.compareTo(BD_DEZ) > 0) {
+			throw new IllegalArgumentException("Notas devem estar no intervalo [0,10].");
+		}
+		if (frequencia < 0 || frequencia > 100) {
+			throw new IllegalArgumentException("Frequência deve estar no intervalo [0,100].");
+		}
+
+		final BigDecimal media = nota1.add(nota2).add(nota3)
+				.divide(BigDecimal.valueOf(3), 2, RoundingMode.HALF_UP);
+
+		final boolean abaixoFrequenciaMinima         = frequencia < MIN_FREQ;        // < 75
+		final boolean mediaAbaixoLimiteReprovacao    = media.compareTo(BD_MEDIA_REPROVACAO) < 0; // < 3.0
+		final boolean mediaAtingeLimiteAprovacao     = media.compareTo(BD_MEDIA_APROVACAO) >= 0; // ≥ 6.0
+		final boolean possuiNotaIndividualInsuficiente =
+				nota1.compareTo(BD_NOTA_MINIMA) < 0
+						|| nota2.compareTo(BD_NOTA_MINIMA) < 0
+						|| nota3.compareTo(BD_NOTA_MINIMA) < 0;
+
+		if (abaixoFrequenciaMinima && mediaAbaixoLimiteReprovacao) {
+			setStatus(StatusAprovacao.REPMF); // reprovação por média e faltas
+			return;
+		}
+		if (abaixoFrequenciaMinima) {
+			setStatus(StatusAprovacao.REPF);  // reprovação por faltas
+			return;
+		}
+		if (mediaAbaixoLimiteReprovacao) {
+			setStatus(StatusAprovacao.REP);   // reprovação por média (com frequência ok)
+			return;
+		}
+		if (mediaAtingeLimiteAprovacao && !possuiNotaIndividualInsuficiente) {
+			setStatus(StatusAprovacao.APR);   // aprovado
+			return;
+		}
+		setStatus(StatusAprovacao.REC);       // recuperação
 	}
 
 	public StatusAprovacao getStatus() {
