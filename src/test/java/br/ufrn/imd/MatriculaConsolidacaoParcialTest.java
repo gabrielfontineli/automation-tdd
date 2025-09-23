@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.math.BigDecimal;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -87,5 +89,33 @@ class MatriculaConsolidacaoParcialTest {
         Matricula m = novaMatriculaCom(n1,n2,n3,freq);
         m.consolidarParcialmente();
         assertEquals(StatusAprovacao.REPMF, m.getStatus());
+    }
+    @ParameterizedTest
+    @CsvSource("4.0, 6.0, 8.0, 75") // média = 6.0, contém nota = 4.0 (limite)
+    @DisplayName("APR permite nota exatamente 4.0 se média>=6 e freq>=75")
+    void aprPermiteNotaQuatro(double n1, double n2, double n3, int freq) {
+        Matricula m = MatriculaConsolidacaoParcialTest.novaMatriculaCom(n1,n2,n3,freq);
+        m.consolidarParcialmente();
+        assertEquals(StatusAprovacao.APR, m.getStatus());
+    }
+
+    @ParameterizedTest
+    @CsvSource("10.0, 10.0, 10.0, 100") // limite superior de frequência
+    @DisplayName("Frequência 100 é válida")
+    void frequenciaCemValida(double n1, double n2, double n3, int freq) {
+        Matricula m = MatriculaConsolidacaoParcialTest.novaMatriculaCom(n1,n2,n3,freq);
+        m.consolidarParcialmente();
+        assertEquals(StatusAprovacao.APR, m.getStatus());
+    }
+    @Test
+    @DisplayName("Deve lançar IllegalStateException se consolidar sem todas as entradas")
+    void consolidarSemDadosLanca() {
+        Discente disc = new Discente(); disc.setNome("Aluno"); disc.setMatricula(1);
+        Docente  prof = new Docente();  prof.setNome("Prof");  prof.setSiape(123);
+        Disciplina d  = new Disciplina(); d.setCodigo("IMD000"); d.setNome("X");
+        Turma t = new Turma(prof, d);
+        Matricula m = new Matricula(disc, t); // sem notas/frequência
+
+        Assertions.assertThrows(IllegalStateException.class, m::consolidarParcialmente);
     }
 }

@@ -33,6 +33,9 @@ public class Matricula {
 	}
 
 	public void cadastrarNota1(BigDecimal nota1) {
+		if (nota1 == null || nota1.compareTo(BigDecimal.ZERO) < 0 || nota1.compareTo(BigDecimal.TEN) > 0) {
+			throw new IllegalArgumentException("Notas devem estar no intervalo [0,10].");
+		}
 		this.nota1 = nota1;
 	}
 
@@ -41,6 +44,9 @@ public class Matricula {
 	}
 
 	public void cadastrarNota2(BigDecimal nota2) {
+		if (nota2 == null || nota2.compareTo(BigDecimal.ZERO) < 0 || nota2.compareTo(BigDecimal.TEN) > 0) {
+			throw new IllegalArgumentException("Notas devem estar no intervalo [0,10].");
+		}
 		this.nota2 = nota2;
 	}
 
@@ -49,14 +55,21 @@ public class Matricula {
 	}
 
 	public void cadastrarNota3(BigDecimal nota3) {
+		if (nota3 == null || nota3.compareTo(BigDecimal.ZERO) < 0 || nota3.compareTo(BigDecimal.TEN) > 0) {
+			throw new IllegalArgumentException("Notas devem estar no intervalo [0,10].");
+		}
 		this.nota3 = nota3;
 	}
+
 
 	public Integer getFrequencia() {
 		return frequencia;
 	}
 
 	public void cadastrarFrequencia(Integer frequencia) {
+		if (frequencia == null || frequencia < 0 || frequencia > 100) {
+			throw new IllegalArgumentException("Frequência deve estar no intervalo [0,100].");
+		}
 		this.frequencia = frequencia;
 	}
 
